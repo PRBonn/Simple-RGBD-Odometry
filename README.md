@@ -23,7 +23,7 @@ rgbd_odom_pipeline --help
 If you use this library for any academic work, please cite our original [paper](https://www.ipb.uni-bonn.de/wp-content/papercite-data/pdf/nagulavancha2025ecmr.pdf).
 
 ```bibtex
-@article{naguloavancha2025ecmr,
+@article{nagulavancha2025ecmr,
   author    = {Nagulavancha Sumanth and Desai Dhagash and Gupta Saurabh and Lobefaro Luca and Stachniss Cyrill and Vizzo Ignacio and Guadagnino Tiziano},
   title     = {{Revisiting Fast and Accurate RGB-D Odometry for Real-World Use by Embracing Simplicity}},
   journal   = {European Conference on Mobile Robots},
