@@ -1,0 +1,21 @@
+---
+Checks: '*,
+  -fuchsia-*,
+  -google-*,
+  -abseil-*,
+  -altera-*,
+  -cert-err58-cpp,
+  -cppcoreguidelines-*,
+  -hicpp-vararg,
+  -llvm-*,
+  -llvmlibc-*,
+  -misc-non-private-member-variables-in-classes,
+  -modernize-pass-by-value,
+  -modernize-use-trailing-return-type,
+  -modernize-use-nodiscard,
+  -readability-magic-numbers,
+  -zircon-*,
+  -readability-identifier-length,
+  -bugprone-easily-swappable-parameters'
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.'

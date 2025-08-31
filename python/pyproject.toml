@@ -1,0 +1,80 @@
+[build-system]
+requires = ["scikit_build_core", "pybind11"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "rgbd_odom"
+version = "0.0.1"
+description = "Simple yet effective RGB-D Odometry pipeline"
+readme = "README.md"
+authors = [
+    { name = "Sumanth Nagulavancha", email = "sumanthrao1997@gmail.com" },
+]
+requires-python = ">=3.7"
+keywords = [
+    "Odometry",
+    "RGB-D"
+]
+classifiers = [
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "Intended Audience :: Other Audience",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: Unix",
+    "Programming Language :: C++",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.7",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+]
+#fic these dependencies later
+dependencies = [
+    "natsort",
+    "numpy",
+    "plyfile",
+    "pydantic >=2",
+    "pydantic-settings",
+    "pyquaternion",
+    "rich",
+    "tqdm",
+    "typer[all]>=0.6.0",
+]
+
+[project.optional-dependencies]
+all = [
+    "open3d>=0.13",
+    "PyYAML",
+]
+visualizer = [
+    "open3d>=0.13",
+]
+
+[project.scripts]
+rgbd_odom_pipeline = "rgbd_odom.tools.cmd:run"
+
+# [project.urls]
+# Homepage = ""
+
+[tool.scikit-build]
+build-dir = "build/{wheel_tag}"
+cmake.verbose = false
+cmake.minimum-version = "3.16"
+editable.mode = "redirect"
+editable.rebuild = true
+editable.verbose = true
+sdist.exclude = ["pybind/"]
+wheel.install-dir = "rgbd_odom/pybind/"
+
+[tool.black]
+line-length = 100
+
+[tool.isort]
+profile = "black"
+
+[tool.pylint.format]
+max-line-length = "100"

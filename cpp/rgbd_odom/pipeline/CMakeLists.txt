@@ -1,0 +1,5 @@
+add_library(pipeline STATIC)
+add_library(rgbd_odom::pipeline ALIAS pipeline)
+target_sources(pipeline PRIVATE RGBDOdom.cpp)
+target_link_libraries(pipeline PUBLIC rgbd_odom::core)
+set_global_target_properties(pipeline)
