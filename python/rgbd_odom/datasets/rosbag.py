@@ -52,22 +52,28 @@ class RosbagDataset:
         max_time_diff: maximum time difference [s] between associated rgb and depth images.
         """
         try:
-            from rosbags.highlevel import AnyReader
+            from rosbags.highlevel import AnyReader, AnyReaderError
             from rosbags.typesys import Stores, get_typestore
         except ModuleNotFoundError:
             print('rosbags library not installed, run "pip install -U rosbags rosbags-image"')
             sys.exit(1)
 
         self.data_dir = Path(data_dir)
-        self.bag = AnyReader(
-            self._get_bag_paths(self.data_dir),
-            # Only used by old ROS2 bags that do not embed the message definitions
-            default_typestore=get_typestore(Stores.ROS2_HUMBLE),
-        )
-        if len(self.bag.paths) > 1:
+        bag_paths = self._get_bag_paths(self.data_dir)
+        if len(bag_paths) > 1:
             print("Reading multiple .bag files in directory:")
-            print("\n".join([path.name for path in self.bag.paths]))
-        self.bag.open()
+            print("\n".join([path.name for path in bag_paths]))
+        try:
+            self.bag = AnyReader(
+                bag_paths,
+                # Only used by old ROS2 bags that do not embed the message definitions
+                default_typestore=get_typestore(Stores.ROS2_HUMBLE),
+            )
+            self.bag.open()
+        except AnyReaderError as err:
+            print(f"[ERROR] Can't open {self.data_dir} as a rosbag: {err}")
+            print("If the bag was recorded with a newer ROS2, try: pip install -U rosbags")
+            sys.exit(1)
 
         self.rgb_topic, self.depth_topic = self.check_topics(rgb_topic, depth_topic)
         self.intrinsics = (
@@ -100,8 +106,9 @@ class RosbagDataset:
         if idx != self._next_idx:
             # Not a sequential access, (re)start reading the bag from the requested frame
             self._pending = {}
+            # rosbags skips mcap chunks that end exactly at start, so begin 1 ns earlier
             self._msgs = self.bag.messages(
-                connections=self.connections, start=min(rgb_key[1], depth_key[1])
+                connections=self.connections, start=min(rgb_key[1], depth_key[1]) - 1
             )
         rgb_msg, depth_msg = self._read_messages(rgb_key, depth_key)
         self._next_idx = idx + 1
@@ -126,8 +133,16 @@ class RosbagDataset:
     def _get_bag_paths(data_dir: Path) -> List[Path]:
         if data_dir.is_file():
             # ROS2 bags are directories, also accept any of the files inside of it
-            return [data_dir if data_dir.suffix == ".bag" else data_dir.parent]
-        return natsort.natsorted(data_dir.glob("*.bag")) or [data_dir]
+            bag_paths = [data_dir if data_dir.suffix == ".bag" else data_dir.parent]
+        else:
+            bag_paths = natsort.natsorted(data_dir.glob("*.bag")) or [data_dir]
+        if bag_paths[0].suffix != ".bag" and not (bag_paths[0] / "metadata.yaml").exists():
+            print(
+                f"[ERROR] No rosbag found in {data_dir}: expected .bag files (ROS1) or a directory "
+                "with a metadata.yaml (ROS2, recreate it with: ros2 bag reindex <directory>)"
+            )
+            sys.exit(1)
+        return bag_paths
 
     def _read_messages(self, rgb_key, depth_key):
         while rgb_key not in self._pending or depth_key not in self._pending:
