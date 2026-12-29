@@ -18,6 +18,16 @@ Next, follow the instructions on how to run the system by typing:
 rgbd_odom_pipeline --help
 ```
 
+### Rosbags
+
+ROS1 and ROS2 bags need `pip install rosbags rosbags-image`. The depth images must be registered to the rgb camera:
+
+```sh
+rgbd_odom_pipeline --rgb_topic /camera/rgb/image_color --depth_topic /camera/depth/image <path-to-bag>
+```
+
+The intrinsics are read from the `CameraInfo` topic that belongs to the rgb topic. Use `--info_topic <topic>` to select another one, or `--intrinsics <fx> <fy> <cx> <cy>` to provide your own.
+
 ## Citation
 
 If you use this library for any academic work, please cite our original [paper](https://www.ipb.uni-bonn.de/wp-content/papercite-data/pdf/nagulavancha2025ecmr.pdf).
@@ -35,5 +45,3 @@ If you use this library for any academic work, please cite our original [paper](
 ## Acknowledgements
 This project was inspired by and reuses modules from KISS-ICP, thanks to all the authors and contributors on this amazing project
 
-## Note
-The rosbag dataloader is still under development

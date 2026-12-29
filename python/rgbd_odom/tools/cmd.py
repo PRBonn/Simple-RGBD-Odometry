@@ -21,7 +21,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 from pathlib import Path
-from typing import Optional
+from typing import Optional, Tuple
 
 import typer
 
@@ -29,6 +29,14 @@ from rgbd_odom.datasets import (
     available_dataloaders,
     jumpable_dataloaders,
 )
+
+
+def guess_dataloader(data: Path) -> Optional[str]:
+    if data.is_file():
+        is_rosbag = data.suffix in (".bag", ".db3", ".mcap") or data.name == "metadata.yaml"
+    else:
+        is_rosbag = (data / "metadata.yaml").exists() or any(data.glob("*.bag"))
+    return "rosbag" if is_rosbag else None
 
 
 def name_callback(value: str):
@@ -53,8 +61,11 @@ docstring = f"""
 # Use a more specific dataloader: {", ".join(_available_dl_help)}
 $ rgbd_odom_pipeline --dataloader tum --visualize <path-to-dataset> :
 
-# Process a given [bold]ROS2 [/bold]rosbag file (directory:open_file_folder:, ".bag":page_facing_up:, or "metadata.yaml":page_facing_up:)
-$ kiss_icp_pipeline --visualize <path-to-my-rosbag>[:open_file_folder:/:page_facing_up:]
+# Process a given [bold]ROS1/ROS2 [/bold]rosbag file (directory:open_file_folder:, ".bag":page_facing_up:, or "metadata.yaml":page_facing_up:)
+$ rgbd_odom_pipeline --visualize --rgb_topic <rgb> --depth_topic <depth> <path-to-my-rosbag>
+
+# Same, but with your own intrinsics instead of the ones in the bag
+$ rgbd_odom_pipeline --rgb_topic <rgb> --depth_topic <depth> --intrinsics <fx> <fy> <cx> <cy> <path-to-my-rosbag>
 """
 
 
@@ -112,7 +123,15 @@ def rgbd_odom_pipeline(
         None,
         "--info_topic",
         show_default=False,
-        help="[Optional] Only valid when processing rosbag files",
+        help="[Optional] Only valid when processing rosbag files. CameraInfo topic to read the intrinsics from, default is the one that belongs to the rgb topic",
+        rich_help_panel="Additional Options",
+    ),
+    intrinsics: Optional[Tuple[float, float, float, float]] = typer.Option(
+        None,
+        "--intrinsics",
+        metavar="FX FY CX CY",
+        show_default=False,
+        help="[Optional] Only valid when processing rosbag files. Overrides the intrinsics from the bag",
         rich_help_panel="Additional Options",
     ),
     n_scans: int = typer.Option(
@@ -133,6 +152,7 @@ def rgbd_odom_pipeline(
     ),
 ):
     # Attempt to guess some common file extensions to avoid using the --dataloader flag
+    dataloader = dataloader or guess_dataloader(data)
     if not dataloader:
         print("You must specify a dataloader type ")
         raise typer.Exit(code=1)
@@ -153,6 +173,7 @@ def rgbd_odom_pipeline(
             rgb_topic=rgb_topic,
             depth_topic=depth_topic,
             info_topic=info_topic,
+            intrinsics=intrinsics,
         ),
         config=config,
         max_range=max_range,
